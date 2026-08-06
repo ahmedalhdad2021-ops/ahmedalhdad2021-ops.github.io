@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./css/global.css">
+    <link rel="stylesheet" href="./css/join.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Questrial&display=swap" rel="stylesheet">
+    <title>Únete - A.R.I.S.E</title>
+  </head>
+  <body>
+    <main>
+      <section class="join" aria-labelledby="join-title">
+        <p class="eyebrow">A.R.I.S.E Club</p>
+        <h1 id="join-title">Solicitar unión</h1>
+        <p class="lead">Entra con tu cuenta para enviar tu solicitud de acceso de forma rápida y segura.</p>
+        <div class="auth-card"><button id="googleBtn" type="button">Continuar con Google</button><button id="microsoftBtn" type="button">Continuar con Microsoft</button></div>
+      </section>
+    </main>
+    <script type="module">
+      import {
+        initializeApp
+      }
+      from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+      import {
+        getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
+      }
+      from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+      import {
+        getFirestore, doc, setDoc, serverTimestamp
+      }
+      from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+      
+      const firebaseConfig = {
+        apiKey: "AIzaSyAdRctmMezyRBFVJBYZ8jufDqRmyARk790",
+        authDomain: "arise-a3be8.firebaseapp.com",
+        projectId: "arise-a3be8",
+        storageBucket: "arise-a3be8.firebasestorage.app",
+        messagingSenderId: "454589771976",
+        appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
+      };
+      
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      
+      const googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({
+        prompt: "select_account"
+      });
+      
+      const microsoftProvider = new OAuthProvider("microsoft.com");
+      microsoftProvider.setCustomParameters({
+        prompt: "select_account"
+      });
+      
+      const googleBtn = document.getElementById("googleBtn");
+      const microsoftBtn = document.getElementById("microsoftBtn");
+      
+      let processedEmail = "";
+      
+      async function processUser(user) {
+        const email = (user.email || "").toLowerCase();
+        if (!email || processedEmail === email) return;
+        processedEmail = email;
+        await setDoc(doc(db, "tempusers", email), {
+          name: user.displayName || "",
+          email,
+          joined_at: serverTimestamp()
+        });
+        window.location.href = "./index.html";
+      }
+      
+      const redirectResult = await getRedirectResult(auth);
+      if (redirectResult) {
+        await processUser(redirectResult.user);
+      }
+      
+      googleBtn.addEventListener("click", async() => {
+        googleBtn.disabled = true;
+        try {
+          const result = await signInWithPopup(auth, googleProvider);
+          await processUser(result.user);
+        } finally {
+          googleBtn.disabled = false;
+        }
+      });
+      
+      microsoftBtn.addEventListener("click", async() => {
+        microsoftBtn.disabled = true;
+        try {
+          await signInWithRedirect(auth, microsoftProvider);
+        } finally {
+          microsoftBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
