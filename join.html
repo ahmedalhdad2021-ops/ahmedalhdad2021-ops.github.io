@@ -49,12 +49,20 @@
         signInWithPopup(getAuth(app), createProvider(providerType))
           .then(function(result) {
             const user = result.user;
+            console.log("Usuario autenticado:", user);
+            console.log("Email verificado:", user.emailVerified);
+            console.log("Email del token (original):", user.email);
+            console.log("Provider data:", user.providerData);
+
             const providerData = (user.providerData && user.providerData[0]) || {};
-            const email = (user.email || providerData.email || "").toLowerCase();
+            // Usar el email tal cual viene del proveedor (conserva mayúsculas)
+            const email = user.email || providerData.email || "";
             if (!email) {
               console.error("El usuario no tiene email.");
-              return;
+              return Promise.reject(new Error("sin-email"));
             }
+
+            // Guardar el documento con el email exacto (sin toLowerCase)
             return setDoc(
               doc(getFirestore(app), "tempusers", email),
               {
@@ -68,10 +76,14 @@
             );
           })
           .then(function() {
+            console.log("Documento escrito correctamente. Redirigiendo...");
             window.location.href = "./index.html";
           })
           .catch(function(error) {
-            console.error("Error en popup:", error);
+            console.error("Error detallado:", error);
+            if (error.code === "permission-denied") {
+              console.error("Permiso denegado. Revisa que el email coincida con el token y que esté verificado.");
+            }
             button.disabled = false;
           });
       }
