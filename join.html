@@ -47,16 +47,18 @@
       (async() => {
         try {
           const result = await getRedirectResult(auth);
-          if (result ? .user) {
-            const email = (result.user.email || result.user.providerData ? .[0] ? .email || "").toLowerCase();
+          if (result && result.user) {
+            const user = result.user;
+            const providerData = (user.providerData && user.providerData[0]) || {};
+            const email = (user.email || providerData.email || "").toLowerCase();
             if (!email) {
               console.error("El usuario no tiene email.");
             } else {
               await setDoc(doc(getFirestore(auth.app), "tempusers", email), {
-                name: result.user.displayName || result.user.providerData ? .[0] ? .displayName || "",
+                name: user.displayName || providerData.displayName || "",
                 email: email,
-                provider: result.user.providerData ? .[0] ? .providerId || "",
-                uid: result.user.uid,
+                provider: providerData.providerId || "",
+                uid: user.uid,
                 joined_at: serverTimestamp()
               }, {
                 merge: true
