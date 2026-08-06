@@ -19,60 +19,72 @@
       </section>
     </main>
     <script type="module">
-      const firebaseConfig = {
+      import {
+        initializeApp
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+      import {
+        getAuth, GoogleAuthProvider, OAuthProvider, signInWithRedirect, getRedirectResult
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+      import {
+        getFirestore, doc, setDoc, serverTimestamp
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+      
+      const auth = getAuth(initializeApp({
         apiKey: "AIzaSyAdRctmMezyRBFVJBYZ8jufDqRmyARk790",
         authDomain: "arise-a3be8.firebaseapp.com",
         projectId: "arise-a3be8",
         storageBucket: "arise-a3be8.firebasestorage.app",
         messagingSenderId: "454589771976",
         appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
-      };
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
-      const googleProvider = new GoogleAuthProvider();
-      googleProvider.setCustomParameters({
-        prompt: "select_account"
-      });
-      const microsoftProvider = new OAuthProvider("microsoft.com");
-      microsoftProvider.setCustomParameters({
-        prompt: "select_account"
-      });
+      }));
+      
       const googleBtn = document.getElementById("googleBtn");
       const microsoftBtn = document.getElementById("microsoftBtn");
-      let processedEmail = "";
-      async function processUser(user) {
-        const email = (user.email || user.providerData ? .[0] ? .email || "").toLowerCase();
-        if (!email || processedEmail === email) return;
-        processedEmail = email;
-        await setDoc(doc(db, "tempusers", email), {
-          name: user.displayName || user.providerData ? .[0] ? .displayName || "",
-          email,
-          joined_at: serverTimestamp()
-        });
-        window.location.href = "./index.html";
-      }
-      googleBtn.addEventListener("click", async() => {
+      
+      (async() => {
+        try {
+          const result = await getRedirectResult(auth);
+          if (result ? .user) {
+            const email = (result.user.email || result.user.providerData ? .[0] ? .email || "").toLowerCase();
+            if (!email) {
+              console.error("El usuario no tiene email.");
+            } else {
+              await setDoc(doc(getFirestore(auth.app), "tempusers", email), {
+                name: result.user.displayName || result.user.providerData ? .[0] ? .displayName || "",
+                email: email,
+                provider: result.user.providerData ? .[0] ? .providerId || "",
+                uid: result.user.uid,
+                joined_at: serverTimestamp()
+              }, {
+                merge: true
+              });
+              window.location.href = "./index.html";
+            }
+          }
+        } catch (error) {
+          console.error("Redirect Error:", error);
+        }
+      })();
+      
+      googleBtn.addEventListener("click", () => {
         googleBtn.disabled = true;
-        try {
-          const result = await signInWithPopup(auth, googleProvider);
-          await processUser(result.user);
-        } catch (e) {
-          console.error(e);
-        } finally {
-          googleBtn.disabled = false;
-        }
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({
+          prompt: "select_account"
+        });
+        signInWithRedirect(auth, provider);
       });
-      microsoftBtn.addEventListener("click", async() => {
+      
+      microsoftBtn.addEventListener("click", () => {
         microsoftBtn.disabled = true;
-        try {
-          const result = await signInWithPopup(auth, microsoftProvider);
-          await processUser(result.user);
-        } catch (e) {
-          console.error(e);
-        } finally {
-          microsoftBtn.disabled = false;
-        }
+        const provider = new OAuthProvider("microsoft.com");
+        provider.setCustomParameters({
+          prompt: "select_account"
+        });
+        signInWithRedirect(auth, provider);
       });
     </script>
   </body>
