@@ -86,7 +86,6 @@
           await setDoc(
             doc(db, "tempusers", email), {
               email,
-              uid: user.uid,
                 name,
                 joined_at: serverTimestamp()
             }, {
