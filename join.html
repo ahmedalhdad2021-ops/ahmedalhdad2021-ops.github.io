@@ -3,12 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test Firebase Auth</title>
+
+    <link rel="stylesheet" href="./css/global.css">
+    <link rel="stylesheet" href="./css/join.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Questrial&display=swap" rel="stylesheet">
+
+    <title>Únete - A.R.I.S.E</title>
 </head>
+
 <body>
 
-<button id="googleBtn">Google</button>
-<button id="microsoftBtn">Microsoft</button>
+<main>
+    <section class="join" aria-labelledby="join-title">
+
+        <p class="eyebrow">A.R.I.S.E Club</p>
+
+        <h1 id="join-title">Solicitar Unión</h1>
+
+        <p class="lead">
+            Entra con tu cuenta para enviar tu solicitud de acceso de forma rápida y segura.
+        </p>
+
+        <div class="auth-card">
+            <button id="googleBtn" type="button">
+                Continuar con Google
+            </button>
+
+            <button id="microsoftBtn" type="button">
+                Continuar con Microsoft
+            </button>
+        </div>
+
+    </section>
+</main>
 
 <script type="module">
 
@@ -37,18 +66,19 @@ const app = initializeApp({
     appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
 });
 
-console.log("Firebase inicializado");
-
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-function createProvider(type) {
+console.log("Firebase inicializado");
 
-    console.log("Creando proveedor:", type);
+function createProvider(type) {
 
     if (type === "google") {
 
         const provider = new GoogleAuthProvider();
+
+        provider.addScope("email");
+        provider.addScope("profile");
 
         provider.setCustomParameters({
             prompt: "select_account"
@@ -59,6 +89,10 @@ function createProvider(type) {
 
     const provider = new OAuthProvider("microsoft.com");
 
+    provider.addScope("email");
+    provider.addScope("openid");
+    provider.addScope("profile");
+
     provider.setCustomParameters({
         prompt: "select_account"
     });
@@ -68,60 +102,55 @@ function createProvider(type) {
 
 async function handleAuth(type) {
 
-    console.log("========================================");
-    console.log("Inicio login:", type);
+    console.log("======================================");
+    console.log("Login:", type);
 
     try {
 
-        const provider = createProvider(type);
+        const result = await signInWithPopup(
+            auth,
+            createProvider(type)
+        );
 
-        console.log("Proveedor:", provider);
+        console.log("RESULT:", result);
+        console.log("USER:", result.user);
+        console.log("CURRENT USER:", auth.currentUser);
+        console.log("PROVIDER ID:", result.providerId);
+        console.log("PROVIDER DATA:", result.user.providerData);
 
-        const result = await signInWithPopup(auth, provider);
+        const provider =
+            result.user.providerData.find(
+                p => p.providerId === result.providerId
+            ) || result.user.providerData[0];
 
-        console.log("Popup terminado");
-        console.log("RESULT:");
-        console.log(result);
+        console.log("PROVIDER:", provider);
 
-        console.log("USER:");
-        console.log(result.user);
+        const email = (
+            provider?.email ||
+            result.user.email ||
+            ""
+        ).trim().toLowerCase();
 
-        console.log("CURRENT USER:");
-        console.log(auth.currentUser);
+        const name = (
+            provider?.displayName ||
+            result.user.displayName ||
+            ""
+        ).trim();
 
-        console.log("PROVIDER DATA:");
-        console.table(result.user.providerData);
-
-        console.log("EMAIL:", result.user.email);
-        console.log("DISPLAY NAME:", result.user.displayName);
-        console.log("UID:", result.user.uid);
-        console.log("EMAIL VERIFIED:", result.user.emailVerified);
-
-        const email = (result.user.email || "").trim().toLowerCase();
-
-        console.log("EMAIL NORMALIZADO:", email);
+        console.log("EMAIL:", email);
+        console.log("NAME:", name);
 
         if (!email) {
-
-            console.warn("user.email vacío");
-
-            for (const provider of result.user.providerData) {
-
-                console.log("Proveedor encontrado:");
-                console.log(provider);
-
-            }
-
-            throw new Error("No hay email.");
+            throw new Error("El proveedor no ha devuelto un email.");
         }
 
-        console.log("Escribiendo documento...");
+        console.log("Escribiendo Firestore...");
 
         await setDoc(
             doc(db, "tempusers", email),
             {
                 email,
-                name: result.user.displayName || "",
+                name,
                 joined_at: serverTimestamp()
             },
             {
@@ -129,21 +158,17 @@ async function handleAuth(type) {
             }
         );
 
-        console.log("Documento escrito correctamente");
+        console.log("Documento creado correctamente.");
 
-        alert("Documento creado correctamente.");
+        window.location.href = "./index.html";
 
     }
     catch (e) {
 
-        console.error("==================== ERROR ====================");
-
+        console.error("================ ERROR ================");
         console.error(e);
-
         console.error("Código:", e.code);
-
         console.error("Mensaje:", e.message);
-
         console.error("Stack:", e.stack);
 
         alert(e.message);
@@ -152,8 +177,13 @@ async function handleAuth(type) {
 
 }
 
-googleBtn.onclick = () => handleAuth("google");
-microsoftBtn.onclick = () => handleAuth("microsoft");
+document
+    .getElementById("googleBtn")
+    .addEventListener("click", () => handleAuth("google"));
+
+document
+    .getElementById("microsoftBtn")
+    .addEventListener("click", () => handleAuth("microsoft"));
 
 </script>
 
