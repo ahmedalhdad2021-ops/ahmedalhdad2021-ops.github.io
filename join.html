@@ -79,7 +79,7 @@
           const provider = user.providerData.find(x => x.providerId === result.providerId) || user.providerData[0];
       
           const email = ((provider && provider.email) || user.email || "").trim().toLowerCase();
-          const name = (provider ? .displayName || user.displayName || "").trim();
+          const name = ((provider && provider.displayName) || user.displayName || "").trim();
       
           if (!email) throw new Error("No se pudo obtener el correo electrónico.");
       
