@@ -19,10 +19,27 @@
       </section>
     </main>
     <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-      import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, reload } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-      import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
+      import {
+        initializeApp
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+      
+      import {
+        getAuth,
+        GoogleAuthProvider,
+        OAuthProvider,
+        signInWithPopup
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+      
+      import {
+        getFirestore,
+        doc,
+        setDoc,
+        serverTimestamp
+      }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+      
       const app = initializeApp({
         apiKey: "AIzaSyAdRctmMezyRBFVJBYZ8jufDqRmyARk790",
         authDomain: "arise-a3be8.firebaseapp.com",
@@ -31,70 +48,85 @@
         messagingSenderId: "454589771976",
         appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
       });
-
+      
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      
       function createProvider(type) {
-        if (type === 'google') {
-          const p = new GoogleAuthProvider();
-          p.setCustomParameters({ prompt: "select_account" });
-          return p;
-        } else {
-          const p = new OAuthProvider("microsoft.com");
-          p.setCustomParameters({ prompt: "select_account" });
-          return p;
-        }
-      }
-
-      function handleAuth(button, providerType) {
-        button.disabled = true;
-        signInWithPopup(getAuth(app), createProvider(providerType))
-          .then(function(result) {
-            return reload(result.user).then(function() {
-              return result.user;
-            });
-          })
-          .then(function(user) {
-            console.log("Usuario recargado:", user.email);
-            console.log("Email verificado:", user.emailVerified);
-            
-            const providerData = (user.providerData && user.providerData[0]) || {};
-            const email = user.email || providerData.email || "";
-            
-            if (!email) {
-              console.error("El usuario no tiene email.");
-              return Promise.reject(new Error("sin-email"));
-            }
-
-            return setDoc(
-              doc(getFirestore(app), "tempusers", email.toLowerCase()),
-              {
-                name: user.displayName || providerData.displayName || "",
-                email: email.toLowerCase(),
-                provider: providerData.providerId || "",
-                uid: user.uid,
-                joined_at: serverTimestamp()
-              },
-              { merge: true }
-            );
-          })
-          .then(function() {
-            console.log("Documento escrito correctamente. Redirigiendo...");
-            window.location.href = "./index.html";
-          })
-          .catch(function(error) {
-            console.error("Error detallado:", error);
-            if (error.code === "permission-denied") {
-              console.error("Permiso denegado. Revisa las reglas de Firestore.");
-            }
-            button.disabled = false;
+      
+        if (type === "google") {
+      
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({
+            prompt: "select_account"
           });
+      
+          return provider;
+      
+        }
+      
+        const provider = new OAuthProvider("microsoft.com");
+      
+        provider.setCustomParameters({
+          prompt: "select_account"
+        });
+      
+        return provider;
+      
       }
-
-      document.getElementById("googleBtn").addEventListener("click", function() {
-        handleAuth(this, 'google');
-      });
-      document.getElementById("microsoftBtn").addEventListener("click", function() {
-        handleAuth(this, 'microsoft');
-      });
+      
+      async function handleAuth(button, providerType) {
+      
+        button.disabled = true;
+      
+        try {
+      
+          const result = await signInWithPopup(
+            auth,
+            createProvider(providerType)
+          );
+      
+          const user = result.user;
+      
+          const email = (user.email || "")
+            .trim()
+            .toLowerCase();
+      
+          if (!email) {
+            throw new Error("No se ha recibido un email del proveedor.");
+          }
+      
+          await setDoc(
+            doc(db, "tempusers", email), {
+              email: email,
+              name: user.displayName || "",
+              joined_at: serverTimestamp()
+            }, {
+              merge: true
+            }
+          );
+      
+          window.location.href = "./index.html";
+      
+        } catch (error) {
+      
+          alert(error.message || "No se ha podido iniciar sesión.");
+      
+          button.disabled = false;
+      
+        }
+      
+      }
+      
+      document.getElementById("googleBtn")
+        .addEventListener("click", function() {
+          handleAuth(this, "google");
+        });
+      
+      document.getElementById("microsoftBtn")
+        .addEventListener("click", function() {
+          handleAuth(this, "microsoft");
+        });
     </script>
   </body>
 </html>
