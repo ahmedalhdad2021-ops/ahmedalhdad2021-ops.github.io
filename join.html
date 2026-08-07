@@ -1,132 +1,161 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./css/global.css">
-    <link rel="stylesheet" href="./css/join.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Questrial&display=swap" rel="stylesheet">
-    <title>Únete - A.R.I.S.E</title>
-  </head>
-  <body>
-    <main>
-      <section class="join" aria-labelledby="join-title">
-        <p class="eyebrow">A.R.I.S.E Club</p>
-        <h1 id="join-title">Solicitar Unión</h1>
-        <p class="lead">Entra con tu cuenta para enviar tu solicitud de acceso de forma rápida y segura.</p>
-        <div class="auth-card"><button id="googleBtn" type="button">Continuar con Google</button><button id="microsoftBtn" type="button">Continuar con Microsoft</button></div>
-      </section>
-    </main>
-    <script type="module">
-      import {
-        initializeApp
-      }
-      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-      
-      import {
-        getAuth,
-        GoogleAuthProvider,
-        OAuthProvider,
-        signInWithPopup
-      }
-      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-      
-      import {
-        getFirestore,
-        doc,
-        setDoc,
-        serverTimestamp
-      }
-      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-      
-      const app = initializeApp({
-        apiKey: "AIzaSyAdRctmMezyRBFVJBYZ8jufDqRmyARk790",
-        authDomain: "arise-a3be8.firebaseapp.com",
-        projectId: "arise-a3be8",
-        storageBucket: "arise-a3be8.firebasestorage.app",
-        messagingSenderId: "454589771976",
-        appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
-      });
-      
-      const auth = getAuth(app);
-      const db = getFirestore(app);
-      
-      function createProvider(type) {
-      
-        if (type === "google") {
-      
-          const provider = new GoogleAuthProvider();
-          provider.setCustomParameters({
-            prompt: "select_account"
-          });
-      
-          return provider;
-      
-        }
-      
-        const provider = new OAuthProvider("microsoft.com");
-      
+    <title>Test Firebase Auth</title>
+</head>
+<body>
+
+<button id="googleBtn">Google</button>
+<button id="microsoftBtn">Microsoft</button>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+    getAuth,
+    GoogleAuthProvider,
+    OAuthProvider,
+    signInWithPopup
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    doc,
+    setDoc,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const app = initializeApp({
+    apiKey: "AIzaSyAdRctmMezyRBFVJBYZ8jufDqRmyARk790",
+    authDomain: "arise-a3be8.firebaseapp.com",
+    projectId: "arise-a3be8",
+    storageBucket: "arise-a3be8.firebasestorage.app",
+    messagingSenderId: "454589771976",
+    appId: "1:454589771976:web:bebcc57c4b569e3974b5fd"
+});
+
+console.log("Firebase inicializado");
+
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+function createProvider(type) {
+
+    console.log("Creando proveedor:", type);
+
+    if (type === "google") {
+
+        const provider = new GoogleAuthProvider();
+
         provider.setCustomParameters({
-          prompt: "select_account"
+            prompt: "select_account"
         });
-      
+
         return provider;
-      
-      }
-      
-      async function handleAuth(button, providerType) {
-      
-        button.disabled = true;
-      
-        try {
-      
-          const result = await signInWithPopup(
-            auth,
-            createProvider(providerType)
-          );
-      
-          const user = result.user;
-      
-          const email = (user.email || "")
-            .trim()
-            .toLowerCase();
-      
-          if (!email) {
-            throw new Error("No se ha recibido un email del proveedor.");
-          }
-      
-          await setDoc(
-            doc(db, "tempusers", email), {
-              email: email,
-              name: user.displayName || "",
-              joined_at: serverTimestamp()
-            }, {
-              merge: true
+    }
+
+    const provider = new OAuthProvider("microsoft.com");
+
+    provider.setCustomParameters({
+        prompt: "select_account"
+    });
+
+    return provider;
+}
+
+async function handleAuth(type) {
+
+    console.log("========================================");
+    console.log("Inicio login:", type);
+
+    try {
+
+        const provider = createProvider(type);
+
+        console.log("Proveedor:", provider);
+
+        const result = await signInWithPopup(auth, provider);
+
+        console.log("Popup terminado");
+        console.log("RESULT:");
+        console.log(result);
+
+        console.log("USER:");
+        console.log(result.user);
+
+        console.log("CURRENT USER:");
+        console.log(auth.currentUser);
+
+        console.log("PROVIDER DATA:");
+        console.table(result.user.providerData);
+
+        console.log("EMAIL:", result.user.email);
+        console.log("DISPLAY NAME:", result.user.displayName);
+        console.log("UID:", result.user.uid);
+        console.log("EMAIL VERIFIED:", result.user.emailVerified);
+
+        const email = (result.user.email || "").trim().toLowerCase();
+
+        console.log("EMAIL NORMALIZADO:", email);
+
+        if (!email) {
+
+            console.warn("user.email vacío");
+
+            for (const provider of result.user.providerData) {
+
+                console.log("Proveedor encontrado:");
+                console.log(provider);
+
             }
-          );
-      
-          window.location.href = "./index.html";
-      
-        } catch (error) {
-      
-          alert(error.message || "No se ha podido iniciar sesión.");
-      
-          button.disabled = false;
-      
+
+            throw new Error("No hay email.");
         }
-      
-      }
-      
-      document.getElementById("googleBtn")
-        .addEventListener("click", function() {
-          handleAuth(this, "google");
-        });
-      
-      document.getElementById("microsoftBtn")
-        .addEventListener("click", function() {
-          handleAuth(this, "microsoft");
-        });
-    </script>
-  </body>
+
+        console.log("Escribiendo documento...");
+
+        await setDoc(
+            doc(db, "tempusers", email),
+            {
+                email,
+                name: result.user.displayName || "",
+                joined_at: serverTimestamp()
+            },
+            {
+                merge: true
+            }
+        );
+
+        console.log("Documento escrito correctamente");
+
+        alert("Documento creado correctamente.");
+
+    }
+    catch (e) {
+
+        console.error("==================== ERROR ====================");
+
+        console.error(e);
+
+        console.error("Código:", e.code);
+
+        console.error("Mensaje:", e.message);
+
+        console.error("Stack:", e.stack);
+
+        alert(e.message);
+
+    }
+
+}
+
+googleBtn.onclick = () => handleAuth("google");
+microsoftBtn.onclick = () => handleAuth("microsoft");
+
+</script>
+
+</body>
 </html>
